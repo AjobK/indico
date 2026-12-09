@@ -28,12 +28,45 @@ $toolbar-bg-color: $raincloud-gray;
     margin: 0 5px;
 
     > .right {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
       margin-left: auto;
+
+      > :global(.ui.button) {
+        margin-right: 0;
+      }
     }
   }
 
   .actions-bar {
     display: flex;
     align-items: center;
+  }
+
+  :global(.ui.basic.buttons).zoom-control {
+    display: inline-flex;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .zoom-control > .zoom-button {
+    flex: 0 0 36px;
+    width: 36px;
+    font-size: 0.85714286rem;
+  }
+
+  .zoom-control > .zoom-value {
+    box-shadow: none;
+    flex: 0 0 40px;
+    width: 40px;
+    padding-inline: 0;
+    pointer-events: none;
+    font-size: 0.85714286rem;
+    text-align: center;
+  }
+
+  .zoom-control > :is(:global(.ui.basic.buttons .button)) {
+    border-left: none;
   }
 }

@@ -88,22 +88,29 @@ export default function Toolbar() {
           <Translate>Add entry</Translate>
         </Button>
         <div styleName="right">
-          <Button
-            onClick={() => dispatch(actions.zoomOut())}
-            title={Translate.string('Zoom out')}
-            icon="zoom out"
-            disabled={zoom <= MIN_ZOOM}
-            circular
-            size="tiny"
-          />
-          <Button
-            onClick={() => dispatch(actions.zoomIn())}
-            title={Translate.string('Zoom in')}
-            icon="zoom in"
-            disabled={zoom >= MAX_ZOOM}
-            circular
-            size="tiny"
-          />
+          <Button.Group basic styleName="zoom-control" size="tiny">
+            <Button
+              styleName="zoom-button"
+              size="tiny"
+              onClick={() => dispatch(actions.zoomOut())}
+              title={Translate.string('Zoom out')}
+              aria-label={Translate.string('Zoom out')}
+              icon="minus"
+              disabled={zoom <= MIN_ZOOM}
+            />
+            <span className="ui button" styleName="zoom-value" aria-live="polite">
+              {zoom}x
+            </span>
+            <Button
+              styleName="zoom-button"
+              size="tiny"
+              onClick={() => dispatch(actions.zoomIn())}
+              title={Translate.string('Zoom in')}
+              aria-label={Translate.string('Zoom in')}
+              icon="plus"
+              disabled={zoom >= MAX_ZOOM}
+            />
+          </Button.Group>
           {expandedSessionBlock && (
             <Button
               onClick={() => dispatch(actions.setExpandedSessionBlock(null, eventId))}
