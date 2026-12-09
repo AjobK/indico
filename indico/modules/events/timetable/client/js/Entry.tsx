@@ -22,8 +22,6 @@ import ResizeHandle from './ResizeHandle';
 import * as selectors from './selectors';
 import {ReduxState, EntryType, BaseEntry, ScheduledMixin, EntryUniqueID, ChildEntry} from './types';
 import {
-  minutesToPixels,
-  pixelsToMinutes,
   snapMinutes,
   formatBlockTitle,
   getIconByEntryType,
@@ -203,6 +201,8 @@ export default function Entry({
   const btnColors = {backgroundColor: colors.color, color: colors.backgroundColor};
   const hasDraftEntry = useSelector(selectors.hasDraftEntry);
   const eventEndDt = useSelector(selectors.getEventEndDt);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
+  const convertPixelsToMinutes = useSelector(selectors.pixelsToMinutes);
   const maxDuration = useMemo(() => {
     if (parentEndDt) {
       return moment(parentEndDt).diff(startDt, 'minutes');
@@ -210,8 +210,8 @@ export default function Entry({
     return eventEndDt.diff(startDt, 'minutes');
   }, [parentEndDt, eventEndDt, startDt]);
 
-  const minHeight = minutesToPixels(5);
-  const height = minutesToPixels(Math.max(duration, minHeight)) - V_SPACE_BETWEEN_ENTRIES_PX;
+  const height =
+    convertMinutesToPixels(Math.max(duration, MIN_DURATION)) - V_SPACE_BETWEEN_ENTRIES_PX;
 
   const style = {
     opacity: isDragging && !isPlaceholder ? 0 : 1,
@@ -227,7 +227,7 @@ export default function Entry({
     ...colors,
   };
 
-  const deltaMinutes = snapMinutes(pixelsToMinutes(transform ? transform.y : 0));
+  const deltaMinutes = snapMinutes(convertPixelsToMinutes(transform ? transform.y : 0));
   const newStart = moment(startDt).add(deltaMinutes, 'minutes');
   const newEnd = moment(startDt).add(deltaMinutes + duration, 'minutes');
 
@@ -416,14 +416,15 @@ export function EntryTitle({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [lines, setLines] = useState<number>(1);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
 
   useEffect(() => {
     if (!ref.current || !duration) {
       return;
     }
     const lineHeight = parseInt(getComputedStyle(ref.current).lineHeight, 10);
-    setLines(Math.floor((minutesToPixels(duration - 1) - 9) / lineHeight) - 2);
-  }, [duration]);
+    setLines(Math.floor((convertMinutesToPixels(duration - 1) - 9) / lineHeight) - 2);
+  }, [duration, convertMinutesToPixels]);
 
   return (
     <div

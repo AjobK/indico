@@ -79,6 +79,8 @@ export const UPDATE_UNSCHEDULED_ENTRY = 'Update unscheduled entry';
 export const UPDATE_ENTRY = 'Update entry';
 export const SET_ENTRY_ATTACHMENTS = 'Set entry attachments';
 export const UPDATE_LOCATION_DATA = 'Update location data';
+export const ZOOM_IN = 'Zoom in vertically';
+export const ZOOM_OUT = 'Zoom out vertically';
 
 interface SetTimetableDataAction {
   type: typeof SET_TIMETABLE_DATA;
@@ -238,6 +240,14 @@ interface SetExpandedSessionBlockIdAction {
   pushState: boolean;
 }
 
+interface ZoomInAction {
+  type: typeof ZOOM_IN;
+}
+
+interface ZoomOutAction {
+  type: typeof ZOOM_OUT;
+}
+
 export type Action =
   | SetTimetableDataAction
   | ResizeEntryAction
@@ -265,7 +275,9 @@ export type Action =
   | ToggleExpandAction
   | ToggleDraftAction
   | UpdateUnscheduledEntryAction
-  | SetExpandedSessionBlockIdAction;
+  | SetExpandedSessionBlockIdAction
+  | ZoomInAction
+  | ZoomOutAction;
 
 export function setTimetableData(data: any, eventInfo: any): SetTimetableDataAction {
   return {type: SET_TIMETABLE_DATA, data, eventInfo};
@@ -414,6 +426,14 @@ export function toggleExpand(): ToggleExpandAction {
 
 export function toggleDraft(): ToggleDraftAction {
   return {type: TOGGLE_DRAFT};
+}
+
+export function zoomIn(): ZoomInAction {
+  return {type: ZOOM_IN};
+}
+
+export function zoomOut(): ZoomOutAction {
+  return {type: ZOOM_OUT};
 }
 
 export function setExpandedSessionBlock(

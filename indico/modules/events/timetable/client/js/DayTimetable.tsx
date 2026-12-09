@@ -49,7 +49,6 @@ import {
   UnscheduledContribEntry,
 } from './types';
 import {
-  DAY_SIZE,
   DRAG_DURATION_THRESHOLD,
   GRID_SIZE_MINUTES,
   MIN_DURATION,
@@ -59,8 +58,6 @@ import {
   getDiffInDays,
   getEntryUniqueId,
   isWithinLimits,
-  minutesToPixels,
-  pixelsToMinutes,
   snapMinutes,
   useTimetableDispatch,
 } from './utils';
@@ -188,6 +185,9 @@ export function DayTimetable({
   const unscheduled = useSelector(selectors.getUnscheduled);
   const defaultContributionDuration = useSelector(selectors.getDefaultContribDurationMinutes);
   const limits = useSelector(selectors.getCurrentLimits);
+  const daySize = useSelector(selectors.getDaySize);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
+  const convertPixelsToMinutes = useSelector(selectors.pixelsToMinutes);
   const [limitTop, limitBottom] = limits;
   const scrollPositionRef = useRef<number>(scrollPosition);
   const draftEntry = useSelector(selectors.getDraftEntry);
@@ -196,13 +196,18 @@ export function DayTimetable({
   const hasSelectedEntry = useSelector(selectors.getSelectedId) !== null;
   const eventNumDays = useSelector(selectors.getEventNumDays);
   const currentDate = useSelector(selectors.getCurrentDate);
+  const zoom = useSelector(selectors.getZoom);
+  const previousZoom = useRef(zoom);
 
   const [draggingStartPos, setDraggingStartPos] = useState<number | null>(null);
   const [hoverGuideY, setHoverGuideY] = useState<number | null>(null);
   const isDraggingToCreate = draggingStartPos !== null;
   const currentDayIdx = getDiffInDays(eventStartDt, currentDate);
 
-  entries = useMemo(() => computeYoffset(entries, minHour), [entries, minHour]);
+  entries = useMemo(
+    () => computeYoffset(entries, minHour, convertMinutesToPixels),
+    [entries, minHour, convertMinutesToPixels]
+  );
 
   const {openModal} = useModal();
 
@@ -211,8 +216,8 @@ export function DayTimetable({
   function getPositionCalendarY(yAxis: number) {
     const rect = calendarRef?.current?.getBoundingClientRect();
 
-    return minutesToPixels(
-      Math.round(pixelsToMinutes(yAxis - rect?.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
+    return convertMinutesToPixels(
+      Math.round(convertPixelsToMinutes(yAxis - rect?.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
     );
   }
 
@@ -294,7 +299,7 @@ export function DayTimetable({
     const mousePositionY = mouse.y - calendarRect.top - window.scrollY;
     const startDt = moment(dt)
       .startOf('day')
-      .add(snapMinutes(pixelsToMinutes(mousePositionY - offset.y)), 'minutes');
+      .add(snapMinutes(convertPixelsToMinutes(mousePositionY - offset.y)), 'minutes');
     const endDt = startDt.clone().add(duration, 'minutes');
     return (
       startDt.isSameOrAfter(eventStartDt.clone().subtract(tolerance ?? 0, 'minutes')) &&
@@ -403,7 +408,9 @@ export function DayTimetable({
           mouse,
           offset,
           eventStartDt,
-          eventEndDt
+          eventEndDt,
+          convertPixelsToMinutes,
+          convertMinutesToPixels
         ) || [];
       showToastIfContribSessionChanged(fromContrib.title, fromContrib.sessionId ?? undefined);
       dispatch(actions.scheduleEntry(eventId, entry as ContribEntry, layoutOverrides!));
@@ -432,7 +439,9 @@ export function DayTimetable({
         offset,
         calendar,
         minStartDt,
-        maxEndDt
+        maxEndDt,
+        convertPixelsToMinutes,
+        convertMinutesToPixels
       ) || [];
     if (!entry) {
       return;
@@ -478,7 +487,9 @@ export function DayTimetable({
         mouse,
         over,
         eventStartDt,
-        eventEndDt
+        eventEndDt,
+        convertMinutesToPixels,
+        convertPixelsToMinutes
       );
       if (originalEntry?.type === EntryType.Contribution) {
         showToastIfContribSessionChanged(
@@ -503,7 +514,9 @@ export function DayTimetable({
         delta,
         mouse,
         eventStartDt,
-        eventEndDt
+        eventEndDt,
+        convertMinutesToPixels,
+        convertPixelsToMinutes
       );
       if (originalEntry?.type === EntryType.Contribution) {
         showToastIfContribSessionChanged(originalEntry.title, originalEntry.sessionId, null);
@@ -529,7 +542,9 @@ export function DayTimetable({
         mouse,
         calendar,
         eventStartDt,
-        eventEndDt
+        eventEndDt,
+        convertMinutesToPixels,
+        convertPixelsToMinutes
       ) || [];
     if (!newLayout) {
       return;
@@ -554,29 +569,31 @@ export function DayTimetable({
   } | null {
     const rect = calendarRef.current.getBoundingClientRect();
     const minutesDelta =
-      Math.round(pixelsToMinutes(clientY - rect.top - draggingStartPos) / GRID_SIZE_MINUTES) *
-      GRID_SIZE_MINUTES;
+      Math.round(
+        convertPixelsToMinutes(clientY - rect.top - draggingStartPos) / GRID_SIZE_MINUTES
+      ) * GRID_SIZE_MINUTES;
 
     let duration = Math.max(Math.abs(minutesDelta), MIN_DURATION);
     let startDt = moment(dt)
       .startOf('days')
       .add(minHour, 'hours')
-      .add(pixelsToMinutes(draggingStartPos), 'minutes');
+      .add(convertPixelsToMinutes(draggingStartPos), 'minutes');
     let y;
 
     if (minutesDelta <= -MIN_DURATION) {
       // Dragging up
       y = Math.max(
-        minutesToPixels(
-          Math.round(pixelsToMinutes(clientY - rect.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
+        convertMinutesToPixels(
+          Math.round(convertPixelsToMinutes(clientY - rect.top) / GRID_SIZE_MINUTES) *
+            GRID_SIZE_MINUTES
         ),
         limitTop
       );
-      duration = Math.min(duration, pixelsToMinutes(draggingStartPos - limitTop));
+      duration = Math.min(duration, convertPixelsToMinutes(draggingStartPos - limitTop));
       startDt = moment(startDt).subtract(duration, 'minutes');
     } else {
       // Dragging down
-      duration = Math.min(duration, pixelsToMinutes(limitBottom - draggingStartPos));
+      duration = Math.min(duration, convertPixelsToMinutes(limitBottom - draggingStartPos));
       y = draggingStartPos;
     }
 
@@ -633,21 +650,22 @@ export function DayTimetable({
       }
 
       const rect = wrapperRef.current.getBoundingClientRect();
-      let y = minutesToPixels(
-        Math.round(pixelsToMinutes(clientY - rect.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
+      let y = convertMinutesToPixels(
+        Math.round(convertPixelsToMinutes(clientY - rect.top) / GRID_SIZE_MINUTES) *
+          GRID_SIZE_MINUTES
       );
-      const maxPossibleDuration = pixelsToMinutes(limitBottom - limitTop);
+      const maxPossibleDuration = convertPixelsToMinutes(limitBottom - limitTop);
       const duration = Math.min(defaultContributionDuration, maxPossibleDuration);
-      const pxSurplus = Math.max(0, y + minutesToPixels(duration) - limitBottom);
+      const pxSurplus = Math.max(0, y + convertMinutesToPixels(duration) - limitBottom);
 
       let startDt = moment(dt)
         .startOf('days')
         .add(minHour, 'hours')
-        .add(pixelsToMinutes(y), 'minutes');
+        .add(convertPixelsToMinutes(y), 'minutes');
 
       if (pxSurplus > 0) {
         // Allows creation of blocks in the entire clickable area by shifting startDt
-        startDt = moment(startDt).subtract(pixelsToMinutes(pxSurplus), 'minutes');
+        startDt = moment(startDt).subtract(convertPixelsToMinutes(pxSurplus), 'minutes');
         y -= pxSurplus;
       }
 
@@ -713,7 +731,17 @@ export function DayTimetable({
       wrapper.removeEventListener('mouseup', onMouseUp);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [draftEntry, dt, dispatch, isDraggingToCreate, minHour, limits, hasSelectedEntry]);
+  }, [
+    draftEntry,
+    dt,
+    dispatch,
+    isDraggingToCreate,
+    minHour,
+    limits,
+    hasSelectedEntry,
+    convertMinutesToPixels,
+    convertPixelsToMinutes,
+  ]);
 
   useEffect(() => {
     // We use a ref instead of scrollPosition directly to prevent jumping
@@ -730,22 +758,29 @@ export function DayTimetable({
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (wrapper && previousZoom.current !== zoom) {
+      wrapper.scrollTop = (wrapper.scrollTop * zoom) / previousZoom.current;
+    }
+    previousZoom.current = zoom;
+  }, [zoom]);
   const restrictToCalendar = useMemo(() => {
     const limitsDelta: [number, number] = [
       limitTop,
-      DAY_SIZE - limitBottom + V_SPACE_BETWEEN_ENTRIES_PX,
+      daySize - limitBottom + V_SPACE_BETWEEN_ENTRIES_PX,
     ];
 
     return createRestrictToCalendar(calendarRef, limitsDelta);
-  }, [limitTop, limitBottom]);
+  }, [limitTop, limitBottom, daySize]);
 
   const scrollBounds = useMemo(() => {
-    const gap = minutesToPixels(AUTO_SCROLL_LIMIT_GAP_MINUTES);
+    const gap = convertMinutesToPixels(AUTO_SCROLL_LIMIT_GAP_MINUTES);
     return {
       top: Math.max(0, limitTop - gap),
-      bottom: Math.min(DAY_SIZE, limitBottom + gap),
+      bottom: Math.min(daySize, limitBottom + gap),
     };
-  }, [limitTop, limitBottom]);
+  }, [limitTop, limitBottom, daySize, convertMinutesToPixels]);
 
   const limitsGradientColor = 'rgba(0, 0, 0, 0.075)';
   const limitsGradientArg = [
@@ -803,7 +838,7 @@ export function DayTimetable({
                     ...(draftEntry
                       ? {
                           top: draftEntry.y,
-                          height: minutesToPixels(draftEntry.duration),
+                          height: convertMinutesToPixels(draftEntry.duration),
                         }
                       : {display: 'none'}),
                   }}
@@ -828,6 +863,7 @@ export function DayTimetable({
 
 function HoverGuide({hoverY, dt, minHour}: {hoverY: number | null; minHour: number; dt: Moment}) {
   const {dragged} = useDraggedData();
+  const convertPixelsToMinutes = useSelector(selectors.pixelsToMinutes);
   const isDragging = dragged !== null;
 
   if (hoverY === null || isDragging) {
@@ -837,7 +873,7 @@ function HoverGuide({hoverY, dt, minHour}: {hoverY: number | null; minHour: numb
   const time = moment(dt)
     .startOf('day')
     .add(minHour, 'hours')
-    .add(pixelsToMinutes(hoverY), 'minutes')
+    .add(convertPixelsToMinutes(hoverY), 'minutes')
     .format('LT');
 
   return (
@@ -848,7 +884,8 @@ function HoverGuide({hoverY, dt, minHour}: {hoverY: number | null; minHour: numb
 }
 
 export function Lines({minHour = 0, maxHour = 23}: {minHour: number; maxHour: number}) {
-  const oneHour = minutesToPixels(60);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
+  const oneHour = convertMinutesToPixels(60);
 
   return (
     <div styleName="lines">
@@ -878,10 +915,12 @@ function layoutAfterDropOnCalendar(
   delta: Transform,
   mouse: MousePosition,
   minStartDt: Moment,
-  maxEndDt: Moment
+  maxEndDt: Moment,
+  convertMinutesToPixels: (minutes: number) => number,
+  convertPixelsToMinutes: (pixels: number) => number
 ): [TopLevelEntry[], Entry, number] | [TopLevelEntry[], Entry] {
   const {y} = delta;
-  const deltaMinutes = Math.ceil(pixelsToMinutes(y) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES;
+  const deltaMinutes = Math.ceil(convertPixelsToMinutes(y) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES;
   const mousePosition = (mouse.x - over.rect.left) / over.rect.width;
 
   let fromEntry: Entry | undefined = entries.find(e => e.id === who);
@@ -917,7 +956,7 @@ function layoutAfterDropOnCalendar(
   const draftEntry = {
     ...fromEntry,
     startDt,
-    y: minutesToPixels(
+    y: convertMinutesToPixels(
       moment(fromEntry.startDt)
         .add(deltaMinutes, 'minutes')
         .diff(moment(fromEntry.startDt).startOf('day'), 'minutes')
@@ -980,7 +1019,9 @@ function layoutAfterDropOnBlock(
   mouse: MousePosition,
   calendar: Over,
   minStartDt: Moment,
-  maxEndDt: Moment
+  maxEndDt: Moment,
+  convertMinutesToPixels: (minutes: number) => number,
+  convertPixelsToMinutes: (pixels: number) => number
 ): [TopLevelEntry[], Entry, number] {
   const overId = over.id;
   const toBlock = entries.find(e => e.id === overId);
@@ -994,7 +1035,7 @@ function layoutAfterDropOnBlock(
     .find(entry => !!entry.children.find(c => c.id === who));
 
   const {y} = delta;
-  const deltaMinutes = Math.ceil(pixelsToMinutes(y) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES;
+  const deltaMinutes = Math.ceil(convertPixelsToMinutes(y) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES;
   const mousePosition = (mouse.x - over.rect.left) / over.rect.width;
 
   let fromEntry: Entry | undefined;
@@ -1021,7 +1062,9 @@ function layoutAfterDropOnBlock(
       delta,
       mouse,
       minStartDt,
-      maxEndDt
+      maxEndDt,
+      convertMinutesToPixels,
+      convertPixelsToMinutes
     );
     const [newLayout, movedEntry] = calendarResult;
     return [newLayout, movedEntry, toBlock.objId];
@@ -1034,7 +1077,7 @@ function layoutAfterDropOnBlock(
   const draftEntry = {
     ...fromEntry,
     startDt: moment(fromEntry.startDt).add(deltaMinutes, 'minutes'),
-    y: minutesToPixels(
+    y: convertMinutesToPixels(
       moment(fromEntry.startDt)
         .add(deltaMinutes, 'minutes')
         .diff(moment(toBlock.startDt), 'minutes')

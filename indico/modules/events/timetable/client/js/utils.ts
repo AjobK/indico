@@ -34,6 +34,10 @@ import {
 
 export const DATE_KEY_FORMAT = 'YYYYMMDD';
 export const LOCAL_STORAGE_KEY = 'manageTimetableData';
+export const BASE_MINUTES_SIZE_PX = 2;
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 2;
+export const ZOOM_STEP = 0.5;
 export const MIN_DURATION = 10;
 export const GRID_SIZE_MINUTES = 5;
 export const GRID_SIZE = minutesToPixels(GRID_SIZE_MINUTES);
@@ -55,11 +59,11 @@ export function snapMinutes(x: number) {
 }
 
 export function minutesToPixels(minutes: number) {
-  return Math.round(minutes * 2);
+  return Math.round(minutes * BASE_MINUTES_SIZE_PX);
 }
 
 export function pixelsToMinutes(pixels: number) {
-  return Math.round(pixels / 2);
+  return Math.round(pixels / BASE_MINUTES_SIZE_PX);
 }
 
 export function isWithinLimits(limits: [number, number], y: number, offsets = [0, 0]) {

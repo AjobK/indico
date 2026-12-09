@@ -25,7 +25,13 @@ import {
   Session,
   SidePanelView,
 } from './types';
-import {createTimetableURL, setCurrentDateLocalStorage} from './utils';
+import {
+  createTimetableURL,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  setCurrentDateLocalStorage,
+  ZOOM_STEP,
+} from './utils';
 
 export default {
   entries: (
@@ -314,7 +320,7 @@ export default {
     }
   },
   navigation: (state: any, action: Action) => {
-    state = {isExpanded: false, ...state};
+    state = {isExpanded: false, zoom: 1, ...state};
     switch (action.type) {
       case actions.SET_CURRENT_DATE:
         if (action.pushState) {
@@ -339,6 +345,10 @@ export default {
           );
         }
         return {...state, expandedSessionBlockId: action.sessionBlockId};
+      case actions.ZOOM_IN:
+        return {...state, zoom: Math.min(state.zoom + ZOOM_STEP, MAX_ZOOM)};
+      case actions.ZOOM_OUT:
+        return {...state, zoom: Math.max(state.zoom - ZOOM_STEP, MIN_ZOOM)};
       default:
         return state;
     }

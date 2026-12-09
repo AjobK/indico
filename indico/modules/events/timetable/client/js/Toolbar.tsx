@@ -16,7 +16,7 @@ import {Translate} from 'indico/react/i18n';
 import * as actions from './actions';
 import {DRAFT_ENTRY_MODAL, useModal} from './ModalContext';
 import * as selectors from './selectors';
-import {getDiffInDays, useTimetableDispatch} from './utils';
+import {getDiffInDays, MAX_ZOOM, MIN_ZOOM, useTimetableDispatch} from './utils';
 
 import './Toolbar.module.scss';
 
@@ -30,6 +30,7 @@ export default function Toolbar() {
   const eventEnd = useSelector(selectors.getEventEndDt);
   const numDays = useSelector(selectors.getEventNumDays);
   const isExpanded = useSelector(selectors.getIsExpanded);
+  const zoom = useSelector(selectors.getZoom);
   const currentDate = useSelector(selectors.getCurrentDate);
   const currentEntries = useSelector(selectors.getCurrentEntries);
   const expandedSessionBlock = useSelector(selectors.getExpandedSessionBlock);
@@ -87,6 +88,22 @@ export default function Toolbar() {
           <Translate>Add entry</Translate>
         </Button>
         <div styleName="right">
+          <Button
+            onClick={() => dispatch(actions.zoomOut())}
+            title={Translate.string('Zoom out')}
+            icon="zoom out"
+            disabled={zoom <= MIN_ZOOM}
+            circular
+            size="tiny"
+          />
+          <Button
+            onClick={() => dispatch(actions.zoomIn())}
+            title={Translate.string('Zoom in')}
+            icon="zoom in"
+            disabled={zoom >= MAX_ZOOM}
+            circular
+            size="tiny"
+          />
           {expandedSessionBlock && (
             <Button
               onClick={() => dispatch(actions.setExpandedSessionBlock(null, eventId))}

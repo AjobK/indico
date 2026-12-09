@@ -6,13 +6,14 @@
 // LICENSE file for more details.
 
 import React, {MouseEvent as SyntheticMouseEvent} from 'react';
+import {useSelector} from 'react-redux';
 
 import {getScrollParent} from './dnd/modifiers';
-import {DAY_SIZE, MIN_DURATION, minutesToPixels, pixelsToMinutes} from './utils';
+import * as selectors from './selectors';
+import {MIN_DURATION} from './utils';
 
 import './DayTimetable.module.scss';
 
-const gridSize = minutesToPixels(5);
 const resizingCursorClass = 'timetable-entry-resizing';
 
 export default function ResizeHandle({
@@ -32,6 +33,10 @@ export default function ResizeHandle({
   commitDuration: (d: number) => void;
   setIsResizing: (b: boolean) => void;
 }) {
+  const daySize = useSelector(selectors.getDaySize);
+  const convertPixelsToMinutes = useSelector(selectors.pixelsToMinutes);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
+
   function resizeHandler(e: SyntheticMouseEvent<HTMLDivElement>) {
     if (e.button !== 0) {
       return;
@@ -67,7 +72,7 @@ export default function ResizeHandle({
     }
 
     function clampScrollTop() {
-      const maxScrollTop = Math.max(0, DAY_SIZE - scrollParent.clientHeight);
+      const maxScrollTop = Math.max(0, daySize - scrollParent.clientHeight);
 
       if (scrollParent.scrollTop > maxScrollTop) {
         scrollParent.scrollTop = maxScrollTop;
@@ -81,8 +86,9 @@ export default function ResizeHandle({
 
       clampScrollTop();
       let dy = clientY + scrollParent.scrollTop - resizeStartRef.current;
+      const gridSize = convertMinutesToPixels(5);
       dy = Math.ceil(dy / gridSize) * gridSize;
-      let newDuration = duration + pixelsToMinutes(dy);
+      let newDuration = duration + convertPixelsToMinutes(dy);
 
       if (maxDuration !== undefined) {
         // Prevent resizing beyond the end of the parent block

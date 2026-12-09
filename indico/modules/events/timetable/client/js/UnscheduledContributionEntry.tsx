@@ -25,12 +25,9 @@ import * as selectors from './selectors';
 import {ContribEntry, ContribId, EntryType, ReduxState} from './types';
 import {
   getEntryColors,
-  minutesToPixels,
   MIN_DURATION,
   V_SPACE_BETWEEN_ENTRIES_PX,
   useTimetableDispatch,
-  GRID_SIZE,
-  pixelsToMinutes,
 } from './utils';
 
 import './Entry.module.scss';
@@ -59,6 +56,8 @@ export function DraggableUnscheduledContributionEntry({
     fixed: true,
   });
   const dt = useSelector(selectors.getCurrentDate);
+  const convertPixelsToMinutes = useSelector(selectors.pixelsToMinutes);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
   const dispatch = useTimetableDispatch();
   const [transform, setTransform] = useState<string>();
 
@@ -78,11 +77,11 @@ export function DraggableUnscheduledContributionEntry({
       // Calculate the entry's offset from the start of the calendar
       const pixelDiff = calendarTop - entryTop;
       // Calculate the previous grid position (at each GRID_SIZE pixels)
-      const yAdjustment = pixelDiff % GRID_SIZE;
+      const yAdjustment = pixelDiff % convertMinutesToPixels(5);
       const startDt = dt
         .clone()
         .startOf('day')
-        .add(pixelsToMinutes(yAdjustment - pixelDiff), 'minutes');
+        .add(convertPixelsToMinutes(yAdjustment - pixelDiff), 'minutes');
       dispatch(actions.updateUnscheduledEntry(EntryType.Contribution, id, {startDt}));
 
       // Adjust the entry's position to be at a grid position
@@ -140,14 +139,13 @@ export function UnscheduledContributionEntry({
 
   const session = useSelector((state: ReduxState) => selectors.getSessionById(state, sessionId));
   const colors = getEntryColors({type: EntryType.Contribution}, session);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
   const style = {
     border: '2px solid transparent',
     ...colors,
     cursor: isDragging ? 'grabbing' : 'grab',
     userSelect: 'none' as const,
-    height: minutesToPixels(
-      Math.max(duration, minutesToPixels(MIN_DURATION)) - V_SPACE_BETWEEN_ENTRIES_PX
-    ),
+    height: convertMinutesToPixels(Math.max(duration, MIN_DURATION)) - V_SPACE_BETWEEN_ENTRIES_PX,
   };
 
   const eventId = useSelector(selectors.getEventId);

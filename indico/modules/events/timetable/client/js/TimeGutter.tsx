@@ -7,10 +7,11 @@
 
 import moment from 'moment';
 import React from 'react';
+import {useSelector} from 'react-redux';
 
 import {localeUses24HourTime} from 'indico/utils/date';
 
-import {minutesToPixels} from './utils';
+import * as selectors from './selectors';
 
 import './DayTimetable.module.scss';
 
@@ -28,7 +29,8 @@ function TimeSlot({height, time}: {height: number; time: string}) {
 }
 
 function TimeGutter({minHour, maxHour}: TimeGutterProps) {
-  const oneHour = minutesToPixels(60);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
+  const oneHour = convertMinutesToPixels(60);
   const format = localeUses24HourTime(moment.locale().replace('_', '-')) ? 'HH:mm' : 'h A';
 
   return (

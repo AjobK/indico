@@ -235,21 +235,25 @@ export function getParallelEntries(entry: TopLevelEntry, entries: TopLevelEntry[
   return entries.filter(e => overlap(e, entry));
 }
 
-export function computeYoffset(entries: TopLevelEntry[], startHour: number): TopLevelEntry[] {
+export function computeYoffset(
+  entries: TopLevelEntry[],
+  startHour: number,
+  convertMinutesToPixels: (minutes: number) => number = minutesToPixels
+): TopLevelEntry[] {
   return entries.map(entry => {
     const offsetMinutes = moment(entry.startDt).diff(
       moment(entry.startDt).startOf('day').add(startHour, 'hours'),
       'minutes'
     );
     if (entry.type !== 'block') {
-      return {...entry, y: minutesToPixels(offsetMinutes)};
+      return {...entry, y: convertMinutesToPixels(offsetMinutes)};
     }
     const children = entry.children.map(child => ({
       // TODO: no need to compute y offset for children here
       ...child,
-      y: minutesToPixels(moment(child.startDt).diff(entry.startDt, 'minutes')),
+      y: convertMinutesToPixels(moment(child.startDt).diff(entry.startDt, 'minutes')),
     }));
-    return {...entry, y: minutesToPixels(offsetMinutes), children};
+    return {...entry, y: convertMinutesToPixels(offsetMinutes), children};
   });
 }
 
@@ -283,7 +287,9 @@ export function layoutAfterUnscheduledDrop(
   mouse: MousePosition,
   offset: MousePosition,
   minStartDt: Moment,
-  maxEndDt: Moment
+  maxEndDt: Moment,
+  convertPixelsToMinutes: (pixels: number) => number = pixelsToMinutes,
+  convertMinutesToPixels: (minutes: number) => number = minutesToPixels
 ): [TopLevelEntry, LayoutOverrides] | undefined {
   // TODO: add proper typing for unscheduled contribs
   const id = who.slice('unscheduled-'.length);
@@ -292,7 +298,7 @@ export function layoutAfterUnscheduledDrop(
   const mousePositionY = mouse.y - calendar.rect.top - window.scrollY;
   let startDt = moment(dt)
     .startOf('day')
-    .add(snapMinutes(pixelsToMinutes(mousePositionY - offset.y)), 'minutes');
+    .add(snapMinutes(convertPixelsToMinutes(mousePositionY - offset.y)), 'minutes');
 
   const unscheduledEntry = unscheduled.find(e => e.id === id);
   if (!unscheduledEntry) {
@@ -316,7 +322,7 @@ export function layoutAfterUnscheduledDrop(
   const entry: ContribEntry = {
     ...unscheduledEntry,
     startDt,
-    y: minutesToPixels(
+    y: convertMinutesToPixels(
       moment(startDt).add(deltaMinutes, 'minutes').diff(moment(dt).startOf('day'), 'minutes')
     ),
     colors: DEFAULT_CONTRIB_COLORS,
@@ -347,7 +353,9 @@ export function layoutAfterUnscheduledDropOnBlock(
   offset: MousePosition,
   calendar: Over,
   eventStartDt: Moment,
-  eventEndDt: Moment
+  eventEndDt: Moment,
+  convertPixelsToMinutes: (pixels: number) => number = pixelsToMinutes,
+  convertMinutesToPixels: (minutes: number) => number = minutesToPixels
 ): [ChildContribEntryWithoutLayout, any] | undefined {
   const id = who.slice('unscheduled-'.length);
   const overId = over.id;
@@ -361,7 +369,7 @@ export function layoutAfterUnscheduledDropOnBlock(
 
   const startDt = moment(dt)
     .startOf('day')
-    .add(snapMinutes(pixelsToMinutes(mousePositionY - offset.y)), 'minutes');
+    .add(snapMinutes(convertPixelsToMinutes(mousePositionY - offset.y)), 'minutes');
 
   const entry = unscheduled.find(e => e.id === id);
   if (!entry) {
@@ -384,7 +392,7 @@ export function layoutAfterUnscheduledDropOnBlock(
   const draftEntry: ChildContribEntry = {
     ...entry,
     startDt,
-    y: minutesToPixels(
+    y: convertMinutesToPixels(
       moment(startDt).add(deltaMinutes, 'minutes').diff(moment(toBlock.startDt), 'minutes')
     ),
     sessionBlockId: toBlock.id,

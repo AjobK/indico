@@ -245,6 +245,7 @@ export interface Navigation {
   currentDate: Moment;
   isExpanded: boolean;
   expandedSessionBlockId: SessionBlockId | null;
+  zoom: number;
 }
 
 export interface ReduxState {

@@ -18,6 +18,7 @@ export function NavigationController() {
   const dispatch = useTimetableDispatch();
   const eventId = useSelector(selectors.getEventId);
   const currentDate = useSelector(selectors.getCurrentDate);
+  const zoom = useSelector(selectors.getZoom);
   const eventEndDt = useSelector(selectors.getEventEndDt);
   const eventStartDt = useSelector(selectors.getEventStartDt);
   const entries = useSelector(selectors.getEntries);
@@ -93,9 +94,10 @@ export function NavigationController() {
         currentDate: newDate,
         isExpanded: newExpandedSessionBlockId !== undefined,
         expandedSessionBlockId: newExpandedSessionBlockId ?? null,
+        zoom,
       };
     },
-    [currentDate, eventStartDt, eventEndDt, entries]
+    [currentDate, eventStartDt, eventEndDt, entries, zoom]
   );
 
   useEffect(() => {

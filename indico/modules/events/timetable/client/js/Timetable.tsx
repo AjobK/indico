@@ -14,11 +14,7 @@ import {DayTimetable} from './DayTimetable';
 import {NavigationController} from './NavigationController';
 import * as selectors from './selectors';
 import Toolbar from './Toolbar';
-import {
-  minutesToPixels,
-  useDeleteOrUnscheduleEntryAfterConfirmation,
-  useTimetableDispatch,
-} from './utils';
+import {useDeleteOrUnscheduleEntryAfterConfirmation, useTimetableDispatch} from './utils';
 
 import './timetable.scss';
 import './Timetable.module.scss';
@@ -29,6 +25,7 @@ export default function Timetable() {
   const isExpanded = useSelector(selectors.getIsExpanded);
   const currentDate = useSelector(selectors.getCurrentDate);
   const currentEntries = useSelector(selectors.getCurrentEntries);
+  const convertMinutesToPixels = useSelector(selectors.minutesToPixels);
   const minScrollHour = 8;
   const minHour = 0;
   const maxHour = 23;
@@ -59,7 +56,7 @@ export default function Timetable() {
       scrollMoment.diff(moment(scrollMoment).startOf('day'), 'minutes') -
         (shouldScrollBeforeTarget ? 60 : 0)
     );
-    return minutesToPixels(scrollMinutes);
+    return convertMinutesToPixels(scrollMinutes);
   };
 
   const initialScrollPosition = _getScrollOffset();

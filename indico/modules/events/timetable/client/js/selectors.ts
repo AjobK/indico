@@ -26,10 +26,9 @@ import {
   UnscheduledContribEntry,
 } from './types';
 import {
-  DAY_SIZE,
   getDiffInDays,
   getDateKey,
-  minutesToPixels,
+  BASE_MINUTES_SIZE_PX,
   sortEntriesByStartDt,
   computeOverlappingEntryIds,
   flattenEntries,
@@ -44,6 +43,22 @@ const _getUnscheduledEntries = (state: ReduxState) => state.entries.unscheduled;
 const getLayoutOverrides = (state: ReduxState) => state.entries.layoutOverrides;
 export const getSessions = (state: ReduxState) => state.sessions;
 export const getNavigation = (state: ReduxState) => state.navigation;
+export const getZoom = createSelector(
+  getNavigation,
+  navigation => navigation.zoom ?? 1
+);
+export const minutesToPixels = createSelector(
+  getZoom,
+  zoom => (minutes: number) => Math.round(minutes * BASE_MINUTES_SIZE_PX * zoom)
+);
+export const pixelsToMinutes = createSelector(
+  getZoom,
+  zoom => (pixels: number) => Math.round(pixels / (BASE_MINUTES_SIZE_PX * zoom))
+);
+export const getDaySize = createSelector(
+  minutesToPixels,
+  convertMinutesToPixels => convertMinutesToPixels(24 * 60)
+);
 
 export const getEntries = createSelector(
   _getScheduledEntries,
@@ -196,13 +211,15 @@ export const getCurrentLimits = createSelector(
   getEventStartDt,
   getEventEndDt,
   getExpandedSessionBlock,
+  minutesToPixels,
   (
     currentDate: Moment,
     startDt: Moment,
     endDt: Moment,
-    sessionBlock: BlockEntry
+    sessionBlock: BlockEntry,
+    convertMinutesToPixels: (minutes: number) => number
   ): [number, number] => {
-    const limits: [number, number] = [0, DAY_SIZE];
+    const limits: [number, number] = [0, convertMinutesToPixels(24 * 60)];
 
     if (sessionBlock) {
       startDt = moment(sessionBlock.startDt);
@@ -210,11 +227,11 @@ export const getCurrentLimits = createSelector(
     }
 
     if (startDt.isSame(currentDate, 'day')) {
-      limits[0] = minutesToPixels(moment.duration(startDt.format('HH:mm')).asMinutes());
+      limits[0] = convertMinutesToPixels(moment.duration(startDt.format('HH:mm')).asMinutes());
     }
 
     if (endDt.isSame(currentDate, 'day')) {
-      limits[1] = minutesToPixels(moment.duration(endDt.format('HH:mm')).asMinutes());
+      limits[1] = convertMinutesToPixels(moment.duration(endDt.format('HH:mm')).asMinutes());
     }
 
     return limits;
