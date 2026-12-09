@@ -42,6 +42,7 @@ import {
   BlockEntry,
   Entry,
   isChildEntry,
+  isBlockEntry,
   EntryType,
   Session,
   ContribEntry,
@@ -117,8 +118,8 @@ function DragPlaceholderContainer({
       if (entry.id === dragged) {
         return entry;
       }
-      if (entry.id.startsWith('s')) {
-        const childEntry = (entry as BlockEntry).children.find(c => c.id === dragged);
+      if (isBlockEntry(entry)) {
+        const childEntry = entry.children.find(c => c.id === dragged);
         if (childEntry) {
           return childEntry;
         }
@@ -213,11 +214,14 @@ export function DayTimetable({
 
   const sessions: Record<number, Session> = useSelector(selectors.getSessions);
 
-  function getPositionCalendarY(yAxis: number) {
-    const rect = calendarRef?.current?.getBoundingClientRect();
+  function getPositionCalendarY(yAxis: number): number | null {
+    const rect = calendarRef.current?.getBoundingClientRect();
+    if (!rect) {
+      return null;
+    }
 
     return convertMinutesToPixels(
-      Math.round(convertPixelsToMinutes(yAxis - rect?.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
+      Math.round(convertPixelsToMinutes(yAxis - rect.top) / GRID_SIZE_MINUTES) * GRID_SIZE_MINUTES
     );
   }
 
@@ -235,6 +239,9 @@ export function DayTimetable({
       }
 
       const y = getPositionCalendarY(event.clientY);
+      if (y === null) {
+        return;
+      }
       setHoverGuideY(y);
     }
   }

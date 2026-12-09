@@ -188,9 +188,10 @@ export const isPosterSessionBlock = createSelector(
   (_state: ReduxState, id: EntryUniqueID) => id,
   (sessions, dayEntries, id): boolean => {
     const entry = dayEntries.find(e => e.id === id);
-    const session = sessions[entry?.sessionId];
-
-    return entry?.type === EntryType.SessionBlock && session?.isPoster;
+    if (!entry || !isBlockEntry(entry)) {
+      return false;
+    }
+    return sessions[entry.sessionId]?.isPoster ?? false;
   }
 );
 
@@ -202,7 +203,7 @@ export const getExpandedSessionBlockId = createSelector(
 export const getExpandedSessionBlock = createSelector(
   getExpandedSessionBlockId,
   getCurrentDayEntries,
-  (sessionBlockId, entries) =>
+  (sessionBlockId, entries): BlockEntry | null =>
     entries.filter(entry => isBlockEntry(entry)).find(entry => entry.id === sessionBlockId) ?? null
 );
 
@@ -216,7 +217,7 @@ export const getCurrentLimits = createSelector(
     currentDate: Moment,
     startDt: Moment,
     endDt: Moment,
-    sessionBlock: BlockEntry,
+    sessionBlock: BlockEntry | null,
     convertMinutesToPixels: (minutes: number) => number
   ): [number, number] => {
     const limits: [number, number] = [0, convertMinutesToPixels(24 * 60)];
@@ -241,7 +242,7 @@ export const getCurrentLimits = createSelector(
 export const getCurrentEntries = createSelector(
   getCurrentDayEntries,
   getExpandedSessionBlock,
-  (entries, sessionBlock: BlockEntry) => sessionBlock?.children ?? entries
+  (entries, sessionBlock: BlockEntry | null) => sessionBlock?.children ?? entries
 );
 
 export const getCurrentDayEntriesSorted = createSelector(

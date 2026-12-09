@@ -356,7 +356,7 @@ export function layoutAfterUnscheduledDropOnBlock(
   eventEndDt: Moment,
   convertPixelsToMinutes: (pixels: number) => number = pixelsToMinutes,
   convertMinutesToPixels: (minutes: number) => number = minutesToPixels
-): [ChildContribEntryWithoutLayout, any] | undefined {
+): [ChildContribEntryWithoutLayout, LayoutOverrides] | undefined {
   const id = who.slice('unscheduled-'.length);
   const overId = over.id;
   const toBlock = entries.find(e => e.id === overId);

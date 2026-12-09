@@ -11,7 +11,7 @@ import {useSelector} from 'react-redux';
 import * as actions from './actions';
 import {POSTER_BLOCK_CONTRIBUTIONS_MODAL, useModal} from './ModalContext';
 import * as selectors from './selectors';
-import {BlockEntry, EntryType, Navigation, ReduxState, SessionBlockId} from './types';
+import {EntryType, Navigation, ReduxState, SessionBlockId} from './types';
 import {createTimetableURL, parseTimetableURL, useTimetableDispatch} from './utils';
 
 export function NavigationController() {
@@ -35,7 +35,10 @@ export function NavigationController() {
 
   const isPosterSessionBlock = useCallback(
     (blockId: SessionBlockId) => {
-      const block = entries[blockId] as BlockEntry;
+      const block = entries[blockId];
+      if (block?.type !== EntryType.SessionBlock) {
+        return false;
+      }
       return sessions[block.sessionId]?.isPoster ?? false;
     },
     [entries, sessions]
@@ -43,14 +46,16 @@ export function NavigationController() {
 
   const navigate = useCallback(
     (location: Navigation, replaceState: boolean) => {
-      const expandedSessionBlockIsPoster =
-        location.expandedSessionBlockId && isPosterSessionBlock(location.expandedSessionBlockId);
+      const posterBlockId =
+        location.expandedSessionBlockId && isPosterSessionBlock(location.expandedSessionBlockId)
+          ? location.expandedSessionBlockId
+          : null;
       dispatch(actions.setCurrentDate(location.currentDate, eventId, false));
-      if (!expandedSessionBlockIsPoster) {
-        dispatch(actions.setExpandedSessionBlock(location.expandedSessionBlockId, eventId, false));
-      } else {
+      if (posterBlockId) {
         dispatch(actions.setExpandedSessionBlock(null, eventId, false));
-        openModal(POSTER_BLOCK_CONTRIBUTIONS_MODAL, {id: location.expandedSessionBlockId!});
+        openModal(POSTER_BLOCK_CONTRIBUTIONS_MODAL, {id: posterBlockId});
+      } else {
+        dispatch(actions.setExpandedSessionBlock(location.expandedSessionBlockId, eventId, false));
       }
       if (replaceState) {
         window.history.replaceState(
@@ -59,7 +64,7 @@ export function NavigationController() {
           createTimetableURL(
             eventId,
             location.currentDate,
-            expandedSessionBlockIsPoster ? null : location.expandedSessionBlockId
+            posterBlockId ? null : location.expandedSessionBlockId
           )
         );
       }

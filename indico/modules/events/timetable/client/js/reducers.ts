@@ -22,6 +22,7 @@ import {
   EntryType,
   EntryUniqueID,
   isChildEntry,
+  Navigation,
   Session,
   SidePanelView,
 } from './types';
@@ -32,6 +33,11 @@ import {
   setCurrentDateLocalStorage,
   ZOOM_STEP,
 } from './utils';
+
+type NavigationReducerState = Omit<Navigation, 'currentDate'> & {
+  currentDate?: Navigation['currentDate'];
+  isDraft?: boolean;
+};
 
 export default {
   entries: (
@@ -319,38 +325,48 @@ export default {
         return state;
     }
   },
-  navigation: (state: any, action: Action) => {
-    state = {isExpanded: false, zoom: 1, ...state};
+  navigation: (
+    state: Partial<Navigation> & {isDraft?: boolean} = {},
+    action: Action
+  ): NavigationReducerState => {
+    const navigationState: NavigationReducerState = {
+      ...state,
+      isExpanded: state.isExpanded ?? false,
+      expandedSessionBlockId: state.expandedSessionBlockId ?? null,
+      zoom: state.zoom ?? 1,
+    };
     switch (action.type) {
       case actions.SET_CURRENT_DATE:
         if (action.pushState) {
           window.history.pushState(
             null,
             '',
-            createTimetableURL(action.eventId, action.date, state.expandedSessionBlockId)
+            createTimetableURL(action.eventId, action.date, navigationState.expandedSessionBlockId)
           );
         }
         setCurrentDateLocalStorage(action.date, action.eventId);
-        return {...state, currentDate: action.date};
+        return {...navigationState, currentDate: action.date};
       case actions.TOGGLE_EXPAND:
-        return {...state, isExpanded: !state.isExpanded};
+        return {...navigationState, isExpanded: !navigationState.isExpanded};
       case actions.TOGGLE_DRAFT:
-        return {...state, isDraft: !state.isDraft};
-      case actions.SET_EXPANDED_SESSION_BLOCK_ID:
-        if (action.pushState) {
+        return {...navigationState, isDraft: !navigationState.isDraft};
+      case actions.SET_EXPANDED_SESSION_BLOCK_ID: {
+        const sessionBlockId = action.sessionBlockId;
+        if (action.pushState && navigationState.currentDate) {
           window.history.pushState(
             null,
             '',
-            createTimetableURL(action.eventId, state.currentDate, action.sessionBlockId)
+            createTimetableURL(action.eventId, navigationState.currentDate, sessionBlockId)
           );
         }
-        return {...state, expandedSessionBlockId: action.sessionBlockId};
+        return {...navigationState, expandedSessionBlockId: sessionBlockId};
+      }
       case actions.ZOOM_IN:
-        return {...state, zoom: Math.min(state.zoom + ZOOM_STEP, MAX_ZOOM)};
+        return {...navigationState, zoom: Math.min(navigationState.zoom + ZOOM_STEP, MAX_ZOOM)};
       case actions.ZOOM_OUT:
-        return {...state, zoom: Math.max(state.zoom - ZOOM_STEP, MIN_ZOOM)};
+        return {...navigationState, zoom: Math.max(navigationState.zoom - ZOOM_STEP, MIN_ZOOM)};
       default:
-        return state;
+        return navigationState;
     }
   },
   display: (state = {activePanel: SidePanelView.None}, action: Action) => {

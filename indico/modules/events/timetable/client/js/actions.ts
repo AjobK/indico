@@ -49,7 +49,7 @@ import {
   ChildEntry,
   TimetableDispatch,
 } from './types';
-import {getEntryUniqueId, getEntryURLByObjId} from './utils';
+import {getEntryUniqueId, getEntryURLByObjId, isSessionBlockId} from './utils';
 
 export const SET_DRAFT_ENTRY = 'Set draft entry';
 export const SET_TIMETABLE_DATA = 'Set timetable data';
@@ -234,7 +234,7 @@ interface ToggleDraftAction {
 }
 
 interface SetExpandedSessionBlockIdAction {
-  sessionBlockId: string | null;
+  sessionBlockId: SessionBlockId | null;
   type: typeof SET_EXPANDED_SESSION_BLOCK_ID;
   eventId: number;
   pushState: boolean;
@@ -441,7 +441,20 @@ export function setExpandedSessionBlock(
   eventId: number,
   pushState = true
 ): SetExpandedSessionBlockIdAction {
-  return {type: SET_EXPANDED_SESSION_BLOCK_ID, sessionBlockId, pushState, eventId};
+  let validSessionBlockId: SessionBlockId | null;
+  if (sessionBlockId === null) {
+    validSessionBlockId = null;
+  } else if (isSessionBlockId(sessionBlockId)) {
+    validSessionBlockId = sessionBlockId;
+  } else {
+    throw new Error(`Invalid session block ID: ${sessionBlockId}`);
+  }
+  return {
+    type: SET_EXPANDED_SESSION_BLOCK_ID,
+    sessionBlockId: validSessionBlockId,
+    pushState,
+    eventId,
+  };
 }
 
 export function resizeEntry(id: EntryUniqueID, duration: number, date: string) {

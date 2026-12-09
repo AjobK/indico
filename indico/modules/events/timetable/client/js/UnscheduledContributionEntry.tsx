@@ -135,7 +135,6 @@ export function UnscheduledContributionEntry({
 }) {
   const {openModal} = useModal();
   const dispatch = useTimetableDispatch();
-  const contrib = useSelector(selectors.getUnscheduled).find(c => c.id === id)!;
 
   const session = useSelector((state: ReduxState) => selectors.getSessionById(state, sessionId));
   const colors = getEntryColors({type: EntryType.Contribution}, session);
@@ -195,7 +194,7 @@ export function UnscheduledContributionEntry({
                   dispatch(
                     actions.updateUnscheduledEntry(
                       EntryType.Contribution,
-                      contrib.id,
+                      id,
                       changedEntryData as Partial<ContribEntry>
                     )
                   );

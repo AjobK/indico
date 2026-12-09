@@ -251,6 +251,10 @@ export const flattenEntries = (entries: Entry[]): Entry[] => {
   return entries.map(e => [e, ...((e as BlockEntry)?.children ?? [])]).flat();
 };
 
+export function isSessionBlockId(id: string): id is SessionBlockId {
+  return /^s\d+$/.test(id);
+}
+
 function dateFromString(dayString: string) {
   if (dayString === undefined) {
     return undefined;
