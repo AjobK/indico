@@ -210,8 +210,7 @@ export default function Entry({
     return eventEndDt.diff(startDt, 'minutes');
   }, [parentEndDt, eventEndDt, startDt]);
 
-  const height =
-    convertMinutesToPixels(Math.max(duration, MIN_DURATION)) - V_SPACE_BETWEEN_ENTRIES_PX;
+  const height = Math.max(0, convertMinutesToPixels(duration) - V_SPACE_BETWEEN_ENTRIES_PX);
 
   const style = {
     opacity: isDragging && !isPlaceholder ? 0 : 1,
