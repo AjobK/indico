@@ -279,8 +279,10 @@ $title-row-line-height: 1.2rem;
   }
 }
 
-@container (height <= 34px) {
-  .title-wrapper {
-    max-height: $title-row-line-height;
+@container (height <= 18px) {
+  .title-wrapper,
+  .children-wrapper,
+  .poster-count {
+    display: none;
   }
 }
